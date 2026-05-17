@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Duerme">
+<meta name="theme-color" content="#08081a">
+<title>Duerme · Sleep Sounds</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#08081a;
+  --bg2:#0f0f22;
+  --surface:#181830;
+  --surface2:#1f1f3a;
+  --border:rgba(255,255,255,0.07);
+  --border2:rgba(255,255,255,0.16);
+  --text:#eaeaf5;
+  --muted:#5858a0;
+  --muted2:#8888c0;
+  --accent:#7c6af5;
+  --accent2:#b0a0ff;
+  --glow:rgba(124,106,245,0.22);
+  --teal:#4ecdc4;
+  --teal-glow:rgba(78,205,196,0.2);
+  --r:16px;--rs:10px;
+}
+html{height:100%;overflow:hidden}
+body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overscroll-behavior:none}
+
+/* Stars */
+#stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.star{position:absolute;border-radius:50%;background:#fff;animation:tw var(--d) ease-in-out infinite alternate}
+@keyframes tw{0%{opacity:var(--a);transform:scale(.8)}100%{opacity:var(--b);transform:scale(1.3)}}
+
+/* Glow orb */
+#orb{position:fixed;top:-160px;left:50%;transform:translateX(-50%);width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(124,106,245,.12) 0%,transparent 65%);pointer-events:none;z-index:0;transition:all 1.8s}
+#orb.on{background:radial-gradient(circle,rgba(124,106,245,.28) 0%,transparent 65%);top:-110px}
+#orb.breathe{background:radial-gradient(circle,rgba(78,205,196,.22) 0%,transparent 65%);top:-110px}
+
+/* Page */
+#page{position:relative;z-index:1;height:100vh;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:50px}
+#page::-webkit-scrollbar{display:none}
+
+/* Header */
+header{display:flex;align-items:center;justify-content:space-between;padding:50px 22px 10px}
+.logo{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text)}
+.logo em{color:var(--accent2);font-style:italic}
+#clock{font-size:12px;color:var(--muted2);padding:5px 13px;background:var(--surface);border-radius:20px;border:1px solid var(--border)}
+
+/* Tabs */
+.tabs{display:flex;padding:0 20px;gap:8px;margin-bottom:18px}
+.tab{flex:1;padding:10px 6px;border-radius:var(--rs);border:1px solid var(--border);background:var(--surface);font-size:13px;font-weight:500;color:var(--muted2);cursor:pointer;text-align:center;transition:all .2s;font-family:'DM Sans',sans-serif;-webkit-user-select:none;user-select:none}
+.tab:active{transform:scale(.97)}
+.tab.active{background:var(--surface2);border-color:var(--accent);color:var(--accent2);box-shadow:0 0 14px var(--glow)}
+.tab.breathe-tab.active{border-color:var(--teal);color:var(--teal);box-shadow:0 0 14px var(--teal-glow)}
+
+/* Panel */
+.panel{display:none}
+.panel.active{display:block}
+
+/* ── SONIDOS ── */
+.hero{text-align:center;padding:6px 20px 16px}
+.moon{font-size:56px;display:block;animation:fl 4s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(201,168,76,.35))}
+@keyframes fl{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.hero-name{font-family:'DM Serif Display',serif;font-size:20px;margin:10px 0 3px;min-height:24px}
+.hero-desc{font-size:12px;color:var(--muted2);min-height:16px}
+
+.viz-wrap{padding:0 20px;margin-bottom:14px}
+#viz{width:100%;height:38px;border-radius:var(--rs);background:var(--surface);display:block}
+
+.lbl{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;padding:0 22px;margin-bottom:8px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 20px;margin-bottom:16px}
+.snd{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s;position:relative;-webkit-user-select:none;user-select:none}
+.snd:active{transform:scale(.95)}
+.snd.on{background:var(--surface2);border-color:var(--accent);box-shadow:0 0 16px var(--glow)}
+.snd-ico{font-size:22px;transition:transform .3s}
+.snd.on .snd-ico{transform:scale(1.15)}
+.snd-n{font-size:11px;font-weight:500;color:var(--text);text-align:center;line-height:1.2}
+.snd-s{font-size:10px;color:var(--muted2);text-align:center;line-height:1.3}
+.snd.on .snd-n{color:var(--accent2)}
+.dot{position:absolute;top:6px;right:6px;width:5px;height:5px;border-radius:50%;background:var(--accent);display:none;animation:pu 1.4s ease-in-out infinite}
+.snd.on .dot{display:block}
+@keyframes pu{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.6)}}
+
+#binnote{display:none;margin:0 20px 12px;background:rgba(124,106,245,.1);border:1px solid rgba(124,106,245,.28);border-radius:var(--rs);padding:10px 14px}
+#binnote p{font-size:12px;color:var(--accent2);line-height:1.5}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 18px;margin:0 20px 12px}
+.card-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.card-lbl{font-size:13px;color:var(--muted2)}
+.card-val{font-size:13px;font-weight:500;color:var(--accent2)}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--surface2);outline:none;border:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--bg2);box-shadow:0 0 10px var(--glow);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid var(--bg2);cursor:pointer}
+.t-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.t-btn{font-size:12px;padding:7px 12px;border-radius:20px;border:1px solid var(--border2);background:transparent;cursor:pointer;color:var(--muted2);font-family:'DM Sans',sans-serif;transition:all .2s;-webkit-user-select:none;user-select:none}
+.t-btn:active{transform:scale(.95)}
+.t-btn.on{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 10px var(--glow)}
+
+.play-wrap{padding:4px 20px 0}
+.play{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:var(--r);font-size:17px;font-weight:500;cursor:pointer;font-family:'DM Serif Display',serif;transition:all .2s;box-shadow:0 6px 28px var(--glow);letter-spacing:.2px}
+.play:active{transform:scale(.98)}
+.play.off{background:var(--surface2);border:1px solid var(--border2);box-shadow:none;color:var(--muted2)}
+
+/* ── RESPIRACIÓN ── */
+#breath-panel{padding:0 20px}
+
+.breath-stage{display:flex;flex-direction:column;align-items:center;padding:6px 0 20px}
+
+.ring-wrap{position:relative;width:210px;height:210px;margin-bottom:22px}
+
+/* SVG arc */
+.arc-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.arc-bg{fill:none;stroke:rgba(78,205,196,0.08);stroke-width:2}
+#arc{fill:none;stroke:var(--teal);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:598;stroke-dashoffset:598;transition:none}
+
+/* Expanding ring */
+.exp-ring{position:absolute;inset:10px;border-radius:50%;border:1px solid rgba(78,205,196,.2);transform:scale(1);transition:transform 4s ease-in-out,opacity 4s ease-in-out;opacity:.3}
+.exp-ring.big{transform:scale(1.12);opacity:.8}
+.exp-ring.small{transform:scale(.8);opacity:.2}
+
+/* Inner circle */
+.breath-circle{position:absolute;inset:28px;border-radius:50%;background:radial-gradient(circle,rgba(78,205,196,.28) 0%,rgba(78,205,196,.06) 60%,transparent 100%);border:1px solid rgba(78,205,196,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.bword{font-family:'DM Serif Display',serif;font-size:28px;color:var(--teal);letter-spacing:.3px;line-height:1;transition:opacity .3s,transform .3s}
+.bword.flash{animation:bflash .35s ease-out}
+@keyframes bflash{0%{opacity:0;transform:scale(.85)}60%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+.bcount{font-size:42px;font-weight:300;color:var(--text);font-variant-numeric:tabular-nums;min-width:52px;text-align:center;line-height:1.1}
+.bsub{font-size:11px;color:var(--muted2);letter-spacing:.04em;text-align:center;padding:0 10px;margin-top:3px;line-height:1.3}
+
+/* Stats */
+.breath-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-bottom:18px}
+.bstat{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:10px 6px;text-align:center}
+.bstat-n{font-size:20px;font-weight:500;color:var(--teal);display:block}
+.bstat-l{font-size:10px;color:var(--muted2);display:block;margin-top:2px}
+
+/* Tech grid */
+.tech-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.tech{display:flex;flex-direction:column;align-items:center;gap:4px;padding:11px 4px 9px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all .2s;-webkit-user-select:none;user-select:none;text-align:center}
+.tech:active{transform:scale(.95)}
+.tech.on{background:var(--surface2);border-color:var(--teal);box-shadow:0 0 14px var(--teal-glow)}
+.tech-ico{font-size:19px}
+.tech-n{font-size:11px;font-weight:500;color:var(--text);line-height:1.2}
+.tech.on .tech-n{color:var(--teal)}
+.tech-r{font-size:10px;color:var(--muted2);line-height:1.3}
+
+/* Tip */
+.tip{background:var(--surface);border-left:3px solid var(--teal);border-radius:var(--rs);padding:11px 13px;margin-bottom:14px}
+.tip p{font-size:12px;color:var(--muted2);line-height:1.6}
+.tip strong{color:var(--text)}
+
+/* Breath button */
+.breath-btn{width:100%;padding:15px;background:linear-gradient(135deg,#4ecdc4,#3ab5ad);color:#fff;border:none;border-radius:var(--r);font-size:17px;font-weight:500;cursor:pointer;font-family:'DM Serif Display',serif;transition:all .2s;box-shadow:0 6px 28px var(--teal-glow);letter-spacing:.3px;margin-bottom:14px}
+.breath-btn:active{transform:scale(.98)}
+.breath-btn.running{background:var(--surface2);border:1px solid rgba(78,205,196,.25);color:var(--muted2);box-shadow:none}
+
+/* Install / iOS */
+#iosbar{display:none;margin:0 0 12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:10px 14px}
+#iosbar p{font-size:12px;color:var(--muted2);line-height:1.55}
+#iosbar strong{color:var(--text)}
+#ibanner{display:none;margin:0 0 12px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--r);padding:12px 16px;align-items:center;gap:12px}
+#ibanner .it p{font-size:13px;font-weight:500;color:var(--text);margin-bottom:1px;flex:1}
+#ibanner .it span{font-size:11px;color:var(--muted2)}
+#ibanner .it{flex:1}
+#ibtn{background:var(--accent);color:#fff;border:none;border-radius:var(--rs);padding:9px 15px;font-size:13px;font-weight:500;cursor:pointer;font-family:'DM Sans',sans-serif;white-space:nowrap}
+
+/* Timer pill */
+#pill{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:5px 14px;font-size:12px;color:var(--accent2);display:none;z-index:50;font-weight:500;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="orb"></div>
+<div id="pill">⏱ --:--</div>
+
+<div id="page">
+  <header>
+    <div class="logo">duerme<em>.</em></div>
+    <div id="clock">--:--</div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="showTab('sounds',this)">🎵 Sonidos</div>
+    <div class="tab breathe-tab" onclick="showTab('breath',this)">🌬️ Respiración</div>
+  </div>
+
+  <!-- ══ SONIDOS PANEL ══ -->
+  <div id="sounds-panel" class="panel active">
+    <div id="ibanner" style="display:none;margin:0 20px 12px">
+      <div class="it"><p>Instalar en pantalla de inicio</p><span>Úsala sin internet, como app nativa</span></div>
+      <button id="ibtn">Instalar</button>
+    </div>
+    <div id="iosbar" style="display:none;margin:0 20px 12px">
+      <p>Para instalar en iPhone: pulsa <strong>Compartir ↑</strong> y luego <strong>Añadir a pantalla de inicio</strong></p>
+    </div>
+
+    <div class="hero">
+      <span class="moon" id="moon">🌙</span>
+      <div class="hero-name" id="hname">Sin sonido</div>
+      <div class="hero-desc" id="hdesc">Elige un sonido para comenzar</div>
+    </div>
+
+    <div class="viz-wrap"><canvas id="viz" height="38"></canvas></div>
+
+    <div class="lbl">Ruidos de fondo</div>
+    <div class="grid">
+      <div class="snd" data-id="white" onclick="pick('white')"><div class="dot"></div><div class="snd-ico">🌫️</div><div class="snd-n">Ruido blanco</div><div class="snd-s">Todas las frecuencias</div></div>
+      <div class="snd" data-id="brown" onclick="pick('brown')"><div class="dot"></div><div class="snd-ico">🌊</div><div class="snd-n">Ruido marrón</div><div class="snd-s">Graves profundos</div></div>
+      <div class="snd" data-id="pink" onclick="pick('pink')"><div class="dot"></div><div class="snd-ico">🌸</div><div class="snd-n">Ruido rosa</div><div class="snd-s">Balance natural</div></div>
+      <div class="snd" data-id="rain" onclick="pick('rain')"><div class="dot"></div><div class="snd-ico">🌧️</div><div class="snd-n">Lluvia</div><div class="snd-s">Gotas suaves</div></div>
+      <div class="snd" data-id="fire" onclick="pick('fire')"><div class="dot"></div><div class="snd-ico">🔥</div><div class="snd-n">Chimenea</div><div class="snd-s">Crepitar cálido</div></div>
+      <div class="snd" data-id="ocean" onclick="pick('ocean')"><div class="dot"></div><div class="snd-ico">🌙</div><div class="snd-n">Olas</div><div class="snd-s">Mar nocturno</div></div>
+    </div>
+
+    <div class="lbl">Frecuencias binaurales</div>
+    <div class="grid">
+      <div class="snd" data-id="delta" onclick="pick('delta')"><div class="dot"></div><div class="snd-ico">🧠</div><div class="snd-n">Delta</div><div class="snd-s">0.5–4 Hz · sueño</div></div>
+      <div class="snd" data-id="theta" onclick="pick('theta')"><div class="dot"></div><div class="snd-ico">💤</div><div class="snd-n">Theta</div><div class="snd-s">4–8 Hz · adormecer</div></div>
+      <div class="snd" data-id="alpha" onclick="pick('alpha')"><div class="dot"></div><div class="snd-ico">✨</div><div class="snd-n">Alpha</div><div class="snd-s">8–12 Hz · relajar</div></div>
+    </div>
+    <div id="binnote"><p>🎧 Los tonos binaurales necesitan <strong>auriculares</strong> para funcionar correctamente</p></div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-lbl">🔊 Volumen</span><span class="card-val" id="vval">60%</span></div>
+      <input type="range" min="0" max="100" value="60" id="vrange" oninput="setVol(this.value)">
+    </div>
+
+    <div class="card">
+      <div class="card-row"><span class="card-lbl">⏱ Temporizador</span><span class="card-val" id="tval">Apagado</span></div>
+      <div class="t-row">
+        <button class="t-btn on" onclick="setTimer(0,this)">No</button>
+        <button class="t-btn" onclick="setTimer(15,this)">15 min</button>
+        <button class="t-btn" onclick="setTimer(30,this)">30 min</button>
+        <button class="t-btn" onclick="setTimer(45,this)">45 min</button>
+        <button class="t-btn" onclick="setTimer(60,this)">1 hora</button>
+      </div>
+    </div>
+
+    <div class="play-wrap">
+      <button class="play" id="playbtn" onclick="togglePlay()">Iniciar sonido</button>
+    </div>
+  </div>
+
+  <!-- ══ RESPIRACIÓN PANEL ══ -->
+  <div id="breath-panel" class="panel">
+    <div class="breath-stage">
+
+      <div class="ring-wrap">
+        <svg class="arc-svg" viewBox="0 0 210 210">
+          <circle class="arc-bg" cx="105" cy="105" r="95"/>
+          <circle id="arc" cx="105" cy="105" r="95"/>
+        </svg>
+        <div class="exp-ring" id="expring"></div>
+        <div class="breath-circle">
+          <span class="bword" id="bword">Elige técnica</span>
+          <span class="bcount" id="bcount">—</span>
+          <span class="bsub" id="bsub">y pulsa iniciar</span>
+        </div>
+      </div>
+
+      <!-- Timer display -->
+      <div style="text-align:center;margin-bottom:10px">
+        <span id="stat-min" style="font-family:'DM Serif Display',serif;font-size:48px;color:var(--teal);letter-spacing:2px;font-variant-numeric:tabular-nums">0:00</span>
+        <span id="goal-label" style="display:block;font-size:11px;color:var(--muted2);margin-top:2px">sesión en curso</span>
+      </div>
+
+      <!-- Goal progress bar -->
+      <div id="goal-bar-wrap" style="display:none;width:100%;background:var(--surface2);border-radius:4px;height:4px;margin-bottom:10px;overflow:hidden">
+        <div id="goal-bar" style="height:100%;border-radius:4px;background:var(--teal);width:0%;transition:width 1s linear"></div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="breath-stats">
+        <div class="bstat"><span class="bstat-n" id="stat-cycles">0</span><span class="bstat-l">Ciclos</span></div>
+        <div class="bstat"><span class="bstat-n" id="stat-streak">1</span><span class="bstat-l">Racha días</span></div>
+        <div class="bstat" id="best-stat"><span class="bstat-n" id="stat-best">—</span><span class="bstat-l">Mejor sesión</span></div>
+      </div>
+
+      <!-- Goal selector -->
+      <div style="margin-bottom:4px">
+        <div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:8px">Objetivo de sesión</div>
+        <div style="display:flex;gap:7px">
+          <button class="g-btn on" onclick="setGoal(0,this)" style="flex:1;font-size:12px;padding:7px 4px;border-radius:20px;border:1px solid var(--border2);background:rgba(78,205,196,.15);color:var(--teal);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .2s;-webkit-user-select:none;user-select:none">Libre</button>
+          <button class="g-btn" onclick="setGoal(5,this)" style="flex:1;font-size:12px;padding:7px 4px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--muted2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;-webkit-user-select:none;user-select:none">5 min</button>
+          <button class="g-btn" onclick="setGoal(10,this)" style="flex:1;font-size:12px;padding:7px 4px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--muted2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;-webkit-user-select:none;user-select:none">10 min</button>
+          <button class="g-btn" onclick="setGoal(15,this)" style="flex:1;font-size:12px;padding:7px 4px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--muted2);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .2s;-webkit-user-select:none;user-select:none">15 min</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="lbl">Técnica</div>
+    <div class="tech-grid">
+      <div class="tech on" data-tech="478" onclick="pickTech(this,'478')"><div class="tech-ico">🌙</div><div class="tech-n">4-7-8</div><div class="tech-r">Inhala·Retén·Exhala</div></div>
+      <div class="tech" data-tech="box" onclick="pickTech(this,'box')"><div class="tech-ico">⬜</div><div class="tech-n">Box breathing</div><div class="tech-r">4·4·4·4</div></div>
+      <div class="tech" data-tech="relax" onclick="pickTech(this,'relax')"><div class="tech-ico">🍃</div><div class="tech-n">Relajación</div><div class="tech-r">5·0·7</div></div>
+      <div class="tech" data-tech="cohere" onclick="pickTech(this,'cohere')"><div class="tech-ico">💙</div><div class="tech-n">Coherencia</div><div class="tech-r">5·0·5</div></div>
+      <div class="tech" data-tech="wim" onclick="pickTech(this,'wim')"><div class="tech-ico">❄️</div><div class="tech-n">Wim Hof</div><div class="tech-r">Inhala·Exhala</div></div>
+      <div class="tech" data-tech="sleep" onclick="pickTech(this,'sleep')"><div class="tech-ico">💤</div><div class="tech-n">Sueño</div><div class="tech-r">3·2·6</div></div>
+    </div>
+
+    <div class="tip" id="btip"><p><strong>4-7-8</strong> — Desarrollada por el Dr. Andrew Weil. Activa el sistema nervioso parasimpático. Ideal para quedarse dormido en menos de 60 segundos.</p></div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;padding:0 2px">
+      <span style="font-size:12px;color:var(--muted2)">🔊 Voz guía</span>
+      <button id="voicetoggle" onclick="toggleVoice()" style="font-size:12px;padding:6px 16px;border-radius:20px;border:1px solid var(--teal);background:rgba(78,205,196,.15);color:var(--teal);cursor:pointer;font-family:'DM Sans',sans-serif;font-weight:500;-webkit-user-select:none;user-select:none">Activada</button>
+    </div>
+    <button class="breath-btn" id="breathbtn" onclick="toggleBreath()">Iniciar respiración</button>
+  </div>
+
+</div>
+
+<script>
+// Stars
+(()=>{const s=document.getElementById('stars');for(let i=0;i<80;i++){const e=document.createElement('div');e.className='star';const z=Math.random()*2+.5;e.style.cssText=`width:${z}px;height:${z}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${2+Math.random()*5}s;--a:${.05+Math.random()*.2};--b:${.4+Math.random()*.6};animation-delay:${Math.random()*5}s`;s.appendChild(e)}})();
+
+// Clock
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})}
+tick();setInterval(tick,30000);
+
+// Tabs
+function showTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id+'-panel').classList.add('active');
+  btn.classList.add('active');
+  const orb=document.getElementById('orb');
+  orb.classList.remove('on','breathe');
+  if(id==='breath'){orb.classList.add('breathe')}
+  else if(playing){orb.classList.add('on')}
+}
+
+// ── AUDIO ──
+let AC=null,gain=null,anl=null,src=null,af=null,playing=false,sel=null;
+let tmrTO=null,tmrEnd=null,tmrBtn=null;
+
+const META={
+  white:{e:'🌫️',n:'Ruido blanco',d:'Enmascarando todas las frecuencias',b:false},
+  brown:{e:'🌊',n:'Ruido marrón',d:'Graves profundos · el favorito para dormir',b:false},
+  pink:{e:'🌸',n:'Ruido rosa',d:'Balance natural entre blanco y marrón',b:false},
+  rain:{e:'🌧️',n:'Lluvia suave',d:'Gotas en cristal · ambiente nocturno',b:false},
+  fire:{e:'🔥',n:'Chimenea',d:'Crepitar cálido y envolvente',b:false},
+  ocean:{e:'🌙',n:'Olas del mar',d:'Ritmo hipnótico del océano nocturno',b:false},
+  delta:{e:'🧠',n:'Binaural delta',d:'0.5–4 Hz · sueño profundo',b:true},
+  theta:{e:'💤',n:'Binaural theta',d:'4–8 Hz · fase de adormecimiento',b:true},
+  alpha:{e:'✨',n:'Binaural alpha',d:'8–12 Hz · relajación profunda',b:true},
+};
+
+function getCtx(){if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();return AC}
+function mkWhite(c){const b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=c.createBufferSource();s.buffer=b;s.loop=true;return s}
+function mkBrown(c){const b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;d[i]=(l+.02*w)/1.02;l=d[i];d[i]*=3.5}const s=c.createBufferSource();s.buffer=b;s.loop=true;return s}
+function mkPink(c){const b=c.createBuffer(1,c.sampleRate*3,c.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}const s=c.createBufferSource();s.buffer=b;s.loop=true;return s}
+function mkRain(c){const r=c.sampleRate,n=r*4,b=c.createBuffer(2,n,r);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let p=0,q=0,v=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;p=.97*p+w*.03;q=.94*q+w*.06;v=.88*v+w*.12;d[i]=(p*.5+q*.3+v*.2)*(.8+.4*Math.abs(Math.sin(i*.00008)))}}const s=c.createBufferSource();s.buffer=b;s.loop=true;return s}
+function mkFire(c){const r=c.sampleRate,n=r*4,b=c.createBuffer(2,n,r);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let p=0;for(let i=0;i<n;i++){const w=Math.random()*2-1;p=.98*p+w*.02;const cr=Math.random()<.0005?(Math.random()*2-1)*.8:0;d[i]=p*2.5+cr}}const s=c.createBufferSource();s.buffer=b;s.loop=true;return s}
+function mkOcean(c){const r=c.sampleRate,n=r*8,b=c.createBuffer(2,n,r);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);let p=0,q=0,v=0;const ph=ch*.3;for(let i=0;i<n;i++){const w=Math.random()*2-1;p=.99*p+w*.01;q=.97*q+p*.03;v=.95*v+q*.05;d[i]=v*3*(Math.sin(i/r*.12+ph)*.5+.5)}}const s=c.createBufferSource();s.buffer=b;s.loop=true;return s}
+function mkBin(c,base,beat){const mg=c.createChannelMerger(2);const lo=c.createOscillator(),ro=c.createOscillator();lo.type=ro.type='sine';lo.frequency.value=base;ro.frequency.value=base+beat;const lg=c.createGain(),rg=c.createGain();lg.gain.value=rg.gain.value=.13;lo.connect(lg);ro.connect(rg);lg.connect(mg,0,0);rg.connect(mg,0,1);return{start(t){lo.start(t);ro.start(t)},stop(t){try{lo.stop(t);ro.stop(t)}catch(e){}},connect(n){mg.connect(n)}}}
+function build(id,c){if(id==='white')return mkWhite(c);if(id==='brown')return mkBrown(c);if(id==='pink')return mkPink(c);if(id==='rain')return mkRain(c);if(id==='fire')return mkFire(c);if(id==='ocean')return mkOcean(c);if(id==='delta')return mkBin(c,200,2);if(id==='theta')return mkBin(c,200,6);if(id==='alpha')return mkBin(c,200,10)}
+
+function pick(id){
+  sel=id;
+  document.querySelectorAll('.snd').forEach(el=>el.classList.toggle('on',el.dataset.id===id));
+  const m=META[id];
+  document.getElementById('moon').textContent=m.e;
+  document.getElementById('hname').textContent=m.n;
+  document.getElementById('hdesc').textContent=m.d;
+  document.getElementById('binnote').style.display=m.b?'block':'none';
+  if(playing)startSnd(id);
+}
+function startSnd(id){
+  stopSnd();
+  const c=getCtx();
+  gain=c.createGain();gain.gain.value=document.getElementById('vrange').value/100;
+  anl=c.createAnalyser();anl.fftSize=256;
+  gain.connect(anl);anl.connect(c.destination);
+  const s=build(id,c);s.connect(gain);s.start(0);src=s;
+  document.getElementById('orb').classList.add('on');
+  drawViz();
+}
+function stopSnd(){
+  if(src){try{src.stop(0)}catch(e){}src=null}
+  if(af){cancelAnimationFrame(af);af=null}
+  document.getElementById('orb').classList.remove('on');
+  const cv=document.getElementById('viz');if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
+}
+function togglePlay(){
+  if(!sel)pick('brown');
+  playing=!playing;
+  const btn=document.getElementById('playbtn');
+  if(playing){startSnd(sel);btn.textContent='Detener';btn.classList.add('off')}
+  else{stopSnd();btn.textContent='Reanudar';btn.classList.remove('off')}
+}
+function setVol(v){document.getElementById('vval').textContent=Math.round(v)+'%';if(gain)gain.gain.value=v/100}
+function setTimer(min,btn){
+  if(tmrTO){clearTimeout(tmrTO);tmrTO=null}
+  if(tmrBtn)tmrBtn.classList.remove('on');
+  btn.classList.add('on');tmrBtn=btn;
+  const pill=document.getElementById('pill');
+  if(min===0){document.getElementById('tval').textContent='Apagado';pill.style.display='none';return}
+  tmrEnd=Date.now()+min*60000;
+  function t(){const rem=Math.max(0,tmrEnd-Date.now());const m=Math.floor(rem/60000),s=String(Math.floor((rem%60000)/1000)).padStart(2,'0');document.getElementById('tval').textContent=m+':'+s+' restantes';pill.style.display='block';pill.textContent='⏱ '+m+':'+s;if(rem<=0){pill.style.display='none';document.getElementById('tval').textContent='✓ Completado';if(playing){playing=false;stopSnd();const b=document.getElementById('playbtn');b.textContent='Iniciar sonido';b.classList.remove('off')}return}tmrTO=setTimeout(t,1000)}t();
+}
+function drawViz(){
+  if(!anl)return;
+  const cv=document.getElementById('viz');cv.width=cv.offsetWidth;cv.height=38;
+  const cx=cv.getContext('2d'),bl=anl.frequencyBinCount,arr=new Uint8Array(bl);
+  function fr(){af=requestAnimationFrame(fr);anl.getByteFrequencyData(arr);cx.clearRect(0,0,cv.width,cv.height);const bw=(cv.width/bl)*2.5;let x=0;for(let i=0;i<bl;i++){const h=(arr[i]/255)*cv.height*.85,a=.2+(arr[i]/255)*.7;cx.fillStyle=`rgba(176,160,255,${a})`;cx.beginPath();cx.rect(x,cv.height-h,Math.max(bw-1,1),h);cx.fill();x+=bw+.5}}fr();
+}
+
+// ── BREATHING ──
+const TECHS={
+  '478':{name:'4-7-8',phases:[{w:'Inhala',t:4,sub:'por la nariz'},{w:'Retén',t:7,sub:'contén el aire'},{w:'Exhala',t:8,sub:'por la boca'}],tip:'<strong>4-7-8</strong> — Desarrollada por el Dr. Andrew Weil. Activa el sistema nervioso parasimpático. Ideal para dormirse en menos de 60 segundos.'},
+  'box':{name:'Box breathing',phases:[{w:'Inhala',t:4,sub:'por la nariz'},{w:'Retén',t:4,sub:'pulmones llenos'},{w:'Exhala',t:4,sub:'por la nariz'},{w:'Retén',t:4,sub:'pulmones vacíos'}],tip:'<strong>Box breathing</strong> — Usada por los Navy SEALs. Equilibra el CO₂, reduce el cortisol. Cuatro ciclos bastan para sentir la diferencia.'},
+  'relax':{name:'Relajación',phases:[{w:'Inhala',t:5,sub:'profundo y lento'},{w:'Exhala',t:7,sub:'completamente'}],tip:'<strong>Relajación 5-7</strong> — La exhalación más larga activa el freno vagal y baja la frecuencia cardiaca. Perfecta antes de dormir.'},
+  'cohere':{name:'Coherencia',phases:[{w:'Inhala',t:5,sub:'lento y continuo'},{w:'Exhala',t:5,sub:'lento y continuo'}],tip:'<strong>Coherencia cardiaca</strong> — 6 respiraciones por minuto. Sincroniza ritmo cardiaco y sistema nervioso. 5 minutos de efecto duran 6 horas.'},
+  'wim':{name:'Wim Hof',phases:[{w:'Inhala',t:2,sub:'llena los pulmones'},{w:'Exhala',t:1,sub:'suelta sin forzar'}],tip:'<strong>Wim Hof</strong> — Respiración enérgica para oxigenar el cuerpo. Más útil antes de meditar o ejercitar que justo antes de dormir.'},
+  'sleep':{name:'Sueño',phases:[{w:'Inhala',t:3,sub:'por la nariz'},{w:'Retén',t:2,sub:'muy suave'},{w:'Exhala',t:6,sub:'largo y lento…'}],tip:'<strong>Sueño 3-2-6</strong> — Exhalar el doble ralentiza el corazón de forma sostenida. El más directo para inducir el sueño.'}
+};
+
+let currentTech='478';
+let breathRunning=false,breathPhase=0,breathTO=null,arcTO=null;
+let totalCycles=0,breathStart=null,breathStatInterval=null,goalSecs=0,goalBtn=null;
+
+function setGoal(min,btn){
+  goalSecs=min*60;
+  document.querySelectorAll('.g-btn').forEach(b=>{
+    b.style.background='transparent';b.style.color='var(--muted2)';b.style.border='1px solid var(--border2)';
+  });
+  btn.style.background='rgba(78,205,196,.15)';btn.style.color='var(--teal)';btn.style.border='1px solid var(--teal)';
+  goalBtn=btn;
+  document.getElementById('goal-bar-wrap').style.display=goalSecs>0?'block':'none';
+  document.getElementById('goal-label').textContent=goalSecs>0?`objetivo: ${min} min`:'sesión en curso';
+}
+
+const circumference=597; // 2*pi*95
+
+function pickTech(el,id){
+  document.querySelectorAll('.tech').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');currentTech=id;
+  document.getElementById('btip').innerHTML='<p>'+TECHS[id].tip+'</p>';
+  if(!breathRunning){
+    document.getElementById('bword').textContent=TECHS[id].name;
+    document.getElementById('bcount').textContent='—';
+    document.getElementById('bsub').textContent='y pulsa iniciar';
+    resetArc();
+  }
+}
+
+function resetArc(){
+  const arc=document.getElementById('arc');
+  arc.style.transition='none';
+  arc.style.strokeDashoffset=String(circumference);
+}
+
+function toggleBreath(){
+  if(breathRunning)stopBreath();else startBreath();
+}
+
+function startBreath(){
+  breathRunning=true;breathPhase=0;totalCycles=0;breathStart=Date.now();
+  document.getElementById('breathbtn').textContent='Detener';
+  document.getElementById('breathbtn').classList.add('running');
+  document.getElementById('stat-cycles').textContent='0';
+  document.getElementById('orb').classList.add('breathe');
+  clearInterval(breathStatInterval);
+  document.getElementById('goal-bar').style.width='0%';
+  breathStatInterval=setInterval(()=>{
+    const elapsed=Math.floor((Date.now()-breathStart)/1000);
+    const m=Math.floor(elapsed/60),s=String(elapsed%60).padStart(2,'0');
+    document.getElementById('stat-min').textContent=m+':'+s;
+    if(goalSecs>0){
+      const pct=Math.min(100,(elapsed/goalSecs)*100);
+      document.getElementById('goal-bar').style.width=pct+'%';
+      if(elapsed>=goalSecs){
+        saveBest(elapsed);
+        speak('Sesión completada. Excelente trabajo.');
+        vibrate([100,50,100,50,200]);
+        stopBreath();
+      }
+    }
+  },1000);
+  runPhase();
+}
+
+function saveBest(elapsed){
+  try{
+    const prev=parseInt(localStorage.getItem('duerme-best')||'0');
+    if(elapsed>prev){
+      localStorage.setItem('duerme-best',String(elapsed));
+      const m=Math.floor(elapsed/60),s=String(elapsed%60).padStart(2,'0');
+      document.getElementById('stat-best').textContent=m+':'+s;
+    }
+  }catch(e){}
+}
+
+function stopBreath(){
+  // Save best on manual stop too
+  if(breathStart){
+    const elapsed=Math.floor((Date.now()-breathStart)/1000);
+    if(elapsed>10)saveBest(elapsed);
+  }
+  breathRunning=false;
+  clearTimeout(breathTO);clearInterval(breathStatInterval);
+  document.getElementById('breathbtn').textContent='Iniciar respiración';
+  document.getElementById('breathbtn').classList.remove('running');
+  document.getElementById('bword').textContent=TECHS[currentTech].name;
+  document.getElementById('bcount').textContent='—';
+  document.getElementById('bsub').textContent='y pulsa iniciar';
+  const ring=document.getElementById('expring');
+  ring.classList.remove('big','small');
+  resetArc();
+  document.getElementById('orb').classList.remove('breathe');
+  if(playing)document.getElementById('orb').classList.add('on');
+}
+
+// Voice synthesis
+let voiceEnabled=true;
+function toggleVoice(){
+  voiceEnabled=!voiceEnabled;
+  const btn=document.getElementById('voicetoggle');
+  btn.textContent=voiceEnabled?'Activada':'Desactivada';
+  btn.style.background=voiceEnabled?'rgba(78,205,196,.15)':'transparent';
+  btn.style.color=voiceEnabled?'var(--teal)':'var(--muted2)';
+  btn.style.border=voiceEnabled?'1px solid var(--teal)':'1px solid var(--border2)';
+}
+function speak(text){
+  if(!voiceEnabled)return;
+  try{
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.lang='es-ES';u.rate=0.82;u.pitch=0.9;u.volume=0.9;
+    // Pick a Spanish voice if available
+    const voices=window.speechSynthesis.getVoices();
+    const esVoice=voices.find(v=>v.lang.startsWith('es')&&v.localService)||voices.find(v=>v.lang.startsWith('es'));
+    if(esVoice)u.voice=esVoice;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+// Haptic
+function vibrate(pattern){try{if(navigator.vibrate)navigator.vibrate(pattern)}catch(e){}}
+
+function runPhase(){
+  if(!breathRunning)return;
+  const tech=TECHS[currentTech];
+  const phase=tech.phases[breathPhase];
+  const dur=phase.t;
+
+  // Voice + haptic cue
+  speak(phase.w);
+  if(phase.w==='Inhala')vibrate([30]);
+  else if(phase.w==='Retén')vibrate([15,40,15]);
+  else vibrate([60]);
+
+  // Update text with flash animation
+  const bwordEl=document.getElementById('bword');
+  bwordEl.classList.remove('flash');
+  void bwordEl.offsetWidth;
+  bwordEl.textContent=phase.w;
+  bwordEl.classList.add('flash');
+  document.getElementById('bcount').textContent=dur;
+  document.getElementById('bsub').textContent=phase.sub;
+
+  // Expanding ring
+  const ring=document.getElementById('expring');
+  ring.classList.remove('big','small');
+  void ring.offsetWidth;
+  if(phase.w==='Inhala')ring.classList.add('big');
+  else if(phase.w==='Exhala')ring.classList.add('small');
+
+  // Arc animation
+  const arc=document.getElementById('arc');
+  arc.style.transition='none';
+  arc.style.strokeDashoffset=String(circumference);
+  void arc.offsetWidth;
+  arc.style.transition=`stroke-dashoffset ${dur}s linear`;
+  arc.style.strokeDashoffset='0';
+
+  // Countdown
+  let rem=dur;
+  const tick=()=>{
+    rem--;
+    if(rem>0){
+      document.getElementById('bcount').textContent=rem;
+      breathTO=setTimeout(tick,1000);
+    }else{
+      nextPhase();
+    }
+  };
+  breathTO=setTimeout(tick,1000);
+}
+
+function nextPhase(){
+  if(!breathRunning)return;
+  const tech=TECHS[currentTech];
+  breathPhase++;
+  if(breathPhase>=tech.phases.length){
+    breathPhase=0;totalCycles++;
+    document.getElementById('stat-cycles').textContent=totalCycles;
+  }
+  runPhase();
+}
+
+// Streak
+(()=>{
+  try{
+    const today=new Date().toDateString();
+    const last=localStorage.getItem('duerme-last');
+    let streak=parseInt(localStorage.getItem('duerme-streak')||'0');
+    if(last!==today){
+      const yesterday=new Date(Date.now()-86400000).toDateString();
+      streak=(last===yesterday)?streak+1:1;
+      localStorage.setItem('duerme-last',today);
+      localStorage.setItem('duerme-streak',String(streak));
+    }
+    document.getElementById('stat-streak').textContent=streak;
+    // Load best session
+    const best=parseInt(localStorage.getItem('duerme-best')||'0');
+    if(best>0){const bm=Math.floor(best/60),bs=String(best%60).padStart(2,'0');document.getElementById('stat-best').textContent=bm+':'+bs;}
+  }catch(e){}
+})();
+
+// PWA install
+let dp=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;document.getElementById('ibanner').style.display='flex'});
+document.getElementById('ibtn').addEventListener('click',async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;document.getElementById('ibanner').style.display='none'});
+window.addEventListener('appinstalled',()=>{document.getElementById('ibanner').style.display='none'});
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)&&!window.MSStream;
+const isSA=window.matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+if(isIOS&&!isSA)document.getElementById('iosbar').style.display='block';
+
+// Manifest
+const mf={name:'Duerme · Sleep Sounds',short_name:'Duerme',description:'Sonidos y respiración para dormir',start_url:'.',display:'standalone',background_color:'#08081a',theme_color:'#08081a',orientation:'portrait',icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='120' fill='%2308081a'/%3E%3Ctext y='330' x='256' font-size='300' text-anchor='middle'%3E%F0%9F%8C%99%3C/text%3E%3C/svg%3E",sizes:'512x512',type:'image/svg+xml'}]};
+const bl2=new Blob([JSON.stringify(mf)],{type:'application/json'});
+const lk=document.createElement('link');lk.rel='manifest';lk.href=URL.createObjectURL(bl2);document.head.appendChild(lk);
+
+// Init
+pick('brown');
+</script>
+</body>
+</html>
